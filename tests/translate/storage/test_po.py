@@ -367,12 +367,16 @@ msgstr[1] "Koeie"
             self.poparse(posource)
 
     def test_plurals_missing_array(self) -> None:
+        # A plain msgstr after msgid_plural is read as msgstr[0].
         posource = r"""msgid "Cow"
 msgid_plural "Cows"
 msgstr "Koei"
 """
-        with raises(ValueError):
-            self.poparse(posource)
+        pofile = self.poparse(posource)
+        assert len(pofile.units) == 1
+        unit = pofile.units[0]
+        assert isinstance(unit.target, multistring)
+        assert unit.target.strings == ["Koei"]
 
     def test_plurals(self) -> None:
         posource = r"""msgid "Cow"
@@ -1456,13 +1460,17 @@ msgstr "texte"
         assert unit.source == "text"
 
     def test_missing_plural(self) -> None:
+        # A plain msgstr after msgid_plural is read as msgstr[0].
         posource = b"""
 msgid "text"
 msgid_plural "texts"
 msgstr "texte"
 """
-        with raises(ValueError):
-            self.poparse(posource)
+        pofile = self.poparse(posource)
+        assert len(pofile.units) == 1
+        unit = pofile.units[0]
+        assert isinstance(unit.target, multistring)
+        assert unit.target.strings == ["texte"]
 
     def test_unusual_line_endings(self) -> None:
         r"""Test that files with \r\r\n line endings can be parsed."""

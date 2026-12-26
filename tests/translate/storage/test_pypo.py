@@ -686,6 +686,28 @@ msgstr ""
         assert unit.typecomments == ["#, fuzzy\n"]
         assert unit.get_state_n() == unit.S_UNTRANSLATED
 
+    def test_plural_with_plain_msgstr(self) -> None:
+        # Crowdin exports a plain msgstr for languages with a single
+        # plural form (for example Turkish); it is read as msgstr[0].
+        posource = (
+            'msgid "%s minute"\n'
+            'msgid_plural "%s minutes"\n'
+            'msgstr "%s dakika"\n'
+            "\n"
+            'msgid "%s hour"\n'
+            'msgid_plural "%s hours"\n'
+            'msgstr ""\n'
+        )
+        pofile = self.poparse(posource)
+        unit, empty = pofile.units
+        assert unit.hasplural()
+        assert isinstance(unit.target, multistring)
+        assert unit.target.strings == ["%s dakika"]
+        assert unit.istranslated()
+        assert 'msgstr[0] "%s dakika"' in str(unit)
+        assert empty.target.strings == [""]
+        assert not empty.istranslated()
+
     def test_obsolete_untranslated_state(self) -> None:
         posource = '#~ msgid "x"\n#~ msgstr ""\n'
         pofile = self.poparse(posource)

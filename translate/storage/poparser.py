@@ -358,6 +358,18 @@ def parse_msgstr_array_entry(
 
 
 def parse_msgstr_array(parse_state: PoParseState, unit: pounit) -> bool:
+    next_line = parse_state.next_line
+    if next_line.startswith("msgstr") and not next_line.startswith("msgstr["):
+        # Some tools (for example Crowdin) export a plain msgstr for
+        # languages with a single plural form, such as Turkish. Read it
+        # as msgstr[0], as gettext's tools do, instead of rejecting the
+        # unit and crashing when its state is inferred.
+        entry: list[str] = []
+        parse_message(parse_state, "msgstr", 6, entry)
+        if entry:
+            unit.msgstr = {0: entry}
+            return True
+        return False
     msgstr_dict: dict[int, list[str]] = defaultdict(list)
     result = parse_msgstr_array_entry(parse_state, msgstr_dict)
     if not result:  # We require at least one result
